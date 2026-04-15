@@ -12,6 +12,9 @@ export interface IUser extends Document {
   studentId?: string;
   isFirstLogin: boolean;
   isActive: boolean;
+  resetPasswordToken?: string;
+  resetPasswordExpires?: Date;
+  lastLogin?: Date;
   createdAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
@@ -26,6 +29,9 @@ const UserSchema = new Schema<IUser>(
     studentId: { type: String, unique: true, sparse: true },
     isFirstLogin: { type: Boolean, default: true },
     isActive: { type: Boolean, default: true },
+    resetPasswordToken: { type: String, sparse: true },
+    resetPasswordExpires: { type: Date, sparse: true },
+    lastLogin: { type: Date },
   },
   { timestamps: true }
 );

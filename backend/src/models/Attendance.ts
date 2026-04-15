@@ -12,6 +12,7 @@ export interface IAttendance extends Document {
   markedByEmployeeId: string;
   markedByRole: string;
   markedBy: mongoose.Types.ObjectId;
+  isLocked: boolean;
   markedAt: Date;
 }
 
@@ -26,12 +27,13 @@ const AttendanceSchema = new Schema<IAttendance>(
     markedByEmployeeId: { type: String, required: true },
     markedByRole: { type: String, required: true },
     markedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    isLocked: { type: Boolean, default: false },
     markedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }
 );
 
-// Unique index: one attendance record per student per day
-AttendanceSchema.index({ studentId: 1, attendanceDate: 1 }, { unique: true });
+// Unique index: one attendance record per student, per batch, per day
+AttendanceSchema.index({ student: 1, batch: 1, attendanceDate: 1 }, { unique: true });
 
 export default mongoose.model<IAttendance>('Attendance', AttendanceSchema);

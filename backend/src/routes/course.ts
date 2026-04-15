@@ -22,6 +22,11 @@ router.get('/:id', async (req, res: Response): Promise<void> => {
 
 router.post('/', authorize('SUPER_ADMIN', 'ADMIN'), async (req: AuthRequest, res: Response): Promise<void> => {
   try {
+    // Auto-generate courseId if not provided (e.g., C001)
+    if (!req.body._id) {
+      const count = await Course.countDocuments();
+      req.body._id = `C${String(count + 1).padStart(3, '0')}`;
+    }
     const course = await Course.create({ ...req.body, createdBy: req.user!.id });
     res.status(201).json(course);
   } catch (err) { res.status(500).json({ message: 'Server error', error: err }); }

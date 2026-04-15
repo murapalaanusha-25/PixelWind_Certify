@@ -45,17 +45,30 @@ export default function StudentProfilePage() {
         </CardContent>
       </Card>
 
-      {profile?.batch && (
-        <Card>
-          <CardHeader><CardTitle className="text-base">Enrollment Details</CardTitle></CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Course:</span><span className="font-medium">{profile.course?.title}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Batch:</span><span className="font-medium">{profile.batch?.title}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Start Date:</span><span>{formatDate(profile.batch.startDate)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">End Date:</span><span>{formatDate(profile.batch.endDate)}</span></div>
-          </CardContent>
-        </Card>
-      )}
+      <div className="space-y-4">
+        <h3 className="text-lg font-bold tracking-tight px-1">Enrolled Programs</h3>
+        {profile?.activeEnrollments?.map((enrollment: any) => (
+          <Card key={enrollment._id} className="border-l-4 border-l-blue-600">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">{enrollment.course?.title}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Batch:</span>
+                <span className="font-medium">{enrollment.batch?.title}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Student ID:</span>
+                <span className="font-mono text-xs">{enrollment.studentId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Duration:</span>
+                <span>{formatDate(enrollment.batch?.startDate)} — {formatDate(enrollment.batch?.endDate)}</span>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }

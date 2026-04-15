@@ -60,10 +60,31 @@ router.post('/admins', async (req: AuthRequest, res: Response): Promise<void> =>
 // Update admin
 router.put('/admins/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const admin = await Admin.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const admin = await Admin.findById(req.params.id);
     if (!admin) { res.status(404).json({ message: 'Admin not found' }); return; }
+
+    const lowercaseEmail = req.body.email?.toLowerCase();
+    
+    if (lowercaseEmail) {
+      const existing = await User.findOne({ 
+        email: lowercaseEmail, 
+        _id: { $ne: admin.userId }
+      });
+      if (existing) {
+        res.status(409).json({ message: 'Email is already in use by another account' });
+        return;
+      }
+    }
+
+    Object.assign(admin, req.body);
+    if (lowercaseEmail) admin.email = lowercaseEmail;
+    await admin.save();
+
     if (req.body.email) {
-      await User.findByIdAndUpdate(admin.userId, { email: req.body.email, username: req.body.fullName || admin.fullName });
+      await User.findByIdAndUpdate(admin.userId, { 
+        email: lowercaseEmail, 
+        username: req.body.fullName || admin.fullName 
+      });
     }
     res.json(admin);
   } catch (err) {

@@ -3,7 +3,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 export interface IBatch extends Document {
   title: string;
   description: string;
-  course: mongoose.Types.ObjectId;
+  courseId: string;
   startDate: Date;
   endDate: Date;
   fees: number;
@@ -15,7 +15,7 @@ const BatchSchema = new Schema<IBatch>(
   {
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true },
-    course: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
+    courseId: { type: String, ref: 'Course', required: true },
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
     fees: { type: Number, required: true, default: 0 },

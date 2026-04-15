@@ -5,10 +5,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { RiAwardLine, RiDownloadLine, RiPrinterLine, RiCloseLine, RiCheckLine } from 'react-icons/ri'
-import { formatDate } from '@/lib/utils'
+import html2canvas from 'html2canvas'
+import { jsPDF } from 'jspdf'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { useState } from 'react'
+import { useToast } from '@/hooks/use-toast'
 
-interface Certificate { _id: string; certificateId: string; studentName: string; studentId: string; courseName: string; batchTitle: string; startDate: string; completionDate: string; attendancePercentage: number; issuedAt: string }
+interface Certificate { _id: string; certificateId: string; student: string; studentName: string; studentId: string; courseName: string; batchTitle: string; startDate: string; completionDate: string; attendancePercentage: number; issuedAt: string }
 
 function CertificateTemplate({ cert }: { cert: Certificate }) {
   return (
@@ -75,9 +78,47 @@ function CertificateTemplate({ cert }: { cert: Certificate }) {
 export default function StudentCertificatesPage() {
   const { user } = useAuth()
   const [viewCert, setViewCert] = useState<Certificate | null>(null)
+  const [isDownloading, setIsDownloading] = useState(false)
+  const { toast } = useToast()
 
   const { data: certs = [], isLoading } = useQuery<Certificate[]>({ queryKey: ['student-certs'], queryFn: () => api.get('/student/certificates').then(r => r.data) })
-  const { data: eligibility } = useQuery({ queryKey: ['student-eligibility'], queryFn: () => api.get('/student/eligibility').then(r => r.data) })
+  const { data: eligibilityArray = [] } = useQuery<any[]>({ queryKey: ['student-eligibility'], queryFn: () => api.get('/student/eligibility').then(r => r.data) })
+
+  const handleDownloadPDF = async () => {
+    const content = document.getElementById('cert-print')
+    if (!content || !viewCert) return
+
+    setIsDownloading(true)
+    try {
+      if (typeof html2canvas !== 'function') {
+        throw new Error("Library 'html2canvas' not loaded. Please refresh or check installation.");
+      }
+
+      const canvas = await html2canvas(content, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff'
+      })
+      
+      if (!canvas) throw new Error("Failed to capture certificate content")
+
+      const imgData = canvas.toDataURL('image/png')
+      const pdf = new jsPDF({
+        orientation: 'landscape',
+        unit: 'px',
+        format: [canvas.width, canvas.height]
+      })
+      pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height)
+      pdf.save(`Certificate_${viewCert.certificateId}.pdf`)
+      toast({ title: 'Success', description: 'Certificate downloaded successfully' })
+    } catch (err) {
+      console.error('PDF Generation Error:', err)
+      toast({ title: 'Error', description: 'Failed to generate PDF', variant: 'destructive' })
+    } finally {
+      setIsDownloading(false)
+    }
+  }
 
   const handlePrint = () => {
     const content = document.getElementById('cert-print')
@@ -94,24 +135,26 @@ export default function StudentCertificatesPage() {
   return (
     <div className="space-y-4">
       {/* Eligibility banner */}
-      {eligibility && !eligibility.eligible && (
-        <div className="rounded-lg border border-orange-200 bg-orange-50 dark:bg-orange-900/10 dark:border-orange-800 p-4">
-          <p className="text-sm font-medium text-orange-800 dark:text-orange-400 mb-2">Certificate not yet available</p>
-          <div className="space-y-1 text-sm text-orange-700 dark:text-orange-300">
-            {!eligibility.batchCompleted && <div className="flex items-center gap-2"><RiCloseLine className="text-red-500" /> Batch not yet completed</div>}
-            {!eligibility.feesCleared && <div className="flex items-center gap-2"><RiCloseLine className="text-red-500" /> Fees pending (Due: ₹{eligibility.dueAmount})</div>}
-            {!eligibility.attendanceOk && <div className="flex items-center gap-2"><RiCloseLine className="text-red-500" /> Attendance {eligibility.attendancePercentage}% (minimum 75%)</div>}
+      {eligibilityArray
+        .filter((e: any) => !certs.some(c => c.student === e.enrollmentId))
+        .map((eligibility: any) => (
+        !eligibility.eligible ? (
+          <div key={eligibility.enrollmentId} className="rounded-lg border border-orange-200 bg-orange-50 dark:bg-orange-900/10 dark:border-orange-800 p-4">
+            <p className="text-sm font-medium text-orange-800 dark:text-orange-400 mb-2">Certificate not yet available</p>
+            <div className="space-y-1 text-sm text-orange-700 dark:text-orange-300">
+              {!eligibility.batchCompleted && <div className="flex items-center gap-2"><RiCloseLine className="text-red-500" /> Batch not yet completed</div>}
+              {!eligibility.feesCleared && <div className="flex items-center gap-2"><RiCloseLine className="text-red-500" /> Fees pending (Due: {formatCurrency(eligibility.dueAmount)})</div>}
+              {!eligibility.attendanceOk && <div className="flex items-center gap-2"><RiCloseLine className="text-red-500" /> Attendance {eligibility.attendancePercentage}% (minimum 75%)</div>}
+            </div>
+            <p className="mt-2 text-xs text-orange-600 dark:text-orange-400 font-medium">Complete requirements to earn your certificate.</p>
           </div>
-          <p className="mt-2 text-xs text-orange-600 dark:text-orange-400 font-medium">Complete fees + 75% attendance + batch completion to earn your certificate.</p>
-        </div>
-      )}
-
-      {eligibility?.eligible && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 dark:bg-emerald-900/10 p-4 flex items-center gap-3">
-          <RiCheckLine className="text-emerald-500 text-xl flex-shrink-0" />
-          <p className="text-sm text-emerald-700 dark:text-emerald-400">You are eligible for a certificate! Contact your admin to get it issued.</p>
-        </div>
-      )}
+        ) : (
+          <div key={eligibility.enrollmentId} className="rounded-lg border border-emerald-200 bg-emerald-50 dark:bg-emerald-900/10 p-4 flex items-center gap-3">
+            <RiCheckLine className="text-emerald-500 text-xl flex-shrink-0" />
+            <p className="text-sm text-emerald-700 dark:text-emerald-400">You are eligible for a certificate! Contact your admin to get it issued.</p>
+          </div>
+        )
+      ))}
 
       {/* Certificate Locker */}
       <div>
@@ -164,8 +207,11 @@ export default function StudentCertificatesPage() {
             <div className="flex justify-between items-center mb-3">
               <h3 className="text-white font-semibold">Certificate Preview</h3>
               <div className="flex gap-2">
-                <Button size="sm" onClick={handlePrint} className="gap-1">
-                  <RiDownloadLine /> Download / Print
+                <Button size="sm" onClick={handleDownloadPDF} disabled={isDownloading} className="gap-1 bg-emerald-600 hover:bg-emerald-700">
+                  <RiDownloadLine /> {isDownloading ? 'Generating...' : 'Download PDF'}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={handlePrint} className="gap-1">
+                  <RiPrinterLine /> Print
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setViewCert(null)}>
                   <RiCloseLine />

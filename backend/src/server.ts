@@ -1,6 +1,7 @@
+import 'dotenv/config';
+
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import authRoutes from './routes/auth';
 import superAdminRoutes from './routes/superAdmin';
@@ -15,12 +16,10 @@ import notificationRoutes from './routes/notification';
 import analyticsRoutes from './routes/analytics';
 import moduleRoutes from './routes/module';
 
-dotenv.config();
-
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173', credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -44,6 +43,11 @@ app.get('/api/health', (_req, res) => {
 
 const connectDB = async () => {
   try {
+    if (!process.env.MONGODB_URI) {
+      console.error('CRITICAL: MONGODB_URI is not defined in .env file');
+      process.exit(1);
+    }
+    
     await mongoose.connect(process.env.MONGODB_URI!);
     console.log('MongoDB Atlas connected');
     app.listen(PORT, () => {

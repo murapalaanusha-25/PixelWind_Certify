@@ -4,7 +4,7 @@ import api from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
@@ -12,12 +12,18 @@ import { RiAwardLine, RiAddLine, RiCheckLine, RiCloseLine } from 'react-icons/ri
 import { formatDate, formatDateTime } from '@/lib/utils'
 
 interface Certificate { _id: string; certificateId: string; studentName: string; studentId: string; courseName: string; batchTitle: string; startDate: string; completionDate: string; attendancePercentage: number; issuedAt: string }
-interface Student { _id: string; studentId: string; fullName: string }
+interface Student { 
+  _id: string; 
+  studentId: string; 
+  fullName: string; 
+  enrollmentId?: string; 
+  course?: { title: string } 
+}
 interface Eligibility { eligible: boolean; batchCompleted: boolean; feesCleared: boolean; attendanceOk: boolean; attendancePercentage: number; dueAmount: number }
 
 export default function CertificatesAdminPage() {
   const [open, setOpen] = useState(false)
-  const [selectedStudentId, setSelectedStudentId] = useState('')
+  const [selectedEnrollmentId, setSelectedEnrollmentId] = useState('')
   const [eligibility, setEligibility] = useState<Eligibility | null>(null)
   const [checkLoading, setCheckLoading] = useState(false)
   const { toast } = useToast()
@@ -27,16 +33,16 @@ export default function CertificatesAdminPage() {
   const { data: students = [] } = useQuery<Student[]>({ queryKey: ['students'], queryFn: () => api.get('/admin').then(r => r.data) })
 
   const issueMutation = useMutation({
-    mutationFn: (studentId: string) => api.post(`/certificates/issue/${studentId}`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['certificates'] }); toast({ title: 'Certificate issued', variant: 'success' } as never); setOpen(false); setEligibility(null); setSelectedStudentId('') },
+    mutationFn: (enrollmentId: string) => api.post(`/certificates/issue/${enrollmentId}`),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['certificates'] }); toast({ title: 'Certificate issued', variant: 'success' } as never); setOpen(false); setEligibility(null); setSelectedEnrollmentId('') },
     onError: (e: unknown) => { const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed'; toast({ title: 'Error', description: msg, variant: 'destructive' }) },
   })
 
   const checkEligibility = async () => {
-    if (!selectedStudentId) return
+    if (!selectedEnrollmentId) return
     setCheckLoading(true)
     try {
-      const res = await api.get(`/certificates/eligibility/${selectedStudentId}`)
+      const res = await api.get(`/certificates/eligibility/${selectedEnrollmentId}`)
       setEligibility(res.data)
     } catch {
       toast({ title: 'Error', description: 'Failed to check eligibility', variant: 'destructive' })
@@ -90,18 +96,23 @@ export default function CertificatesAdminPage() {
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={v => { setOpen(v); if (!v) { setEligibility(null); setSelectedStudentId('') } }}>
+      <Dialog open={open} onOpenChange={v => { setOpen(v); if (!v) { setEligibility(null); setSelectedEnrollmentId('') } }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Issue Certificate</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>Issue Certificate</DialogTitle>
+            <DialogDescription className="sr-only">Check eligibility and issue new certificate</DialogDescription>
+          </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Select Student</Label>
-              <Select value={selectedStudentId} onValueChange={v => { setSelectedStudentId(v); setEligibility(null) }}>
-                <SelectTrigger><SelectValue placeholder="Select student" /></SelectTrigger>
-                <SelectContent>{students.map(s => <SelectItem key={s.studentId} value={s.studentId}>{s.fullName} ({s.studentId})</SelectItem>)}</SelectContent>
+              <Label>Select Enrollment</Label>
+              <Select value={selectedEnrollmentId} onValueChange={v => { setSelectedEnrollmentId(v); setEligibility(null) }}>
+                <SelectTrigger><SelectValue placeholder="Select enrollment" /></SelectTrigger>
+                <SelectContent>
+                  {students.map(s => <SelectItem key={s._id} value={s.enrollmentId || ''}>{s.fullName} ({s.studentId}) - {s.course?.title}</SelectItem>)}
+                </SelectContent>
               </Select>
             </div>
-            {selectedStudentId && !eligibility && (
+            {selectedEnrollmentId && !eligibility && (
               <Button variant="outline" onClick={checkEligibility} disabled={checkLoading} className="w-full">
                 {checkLoading ? 'Checking...' : 'Check Eligibility'}
               </Button>
@@ -120,7 +131,7 @@ export default function CertificatesAdminPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button disabled={!eligibility?.eligible || issueMutation.isPending} onClick={() => issueMutation.mutate(selectedStudentId)}>
+            <Button disabled={!eligibility?.eligible || issueMutation.isPending} onClick={() => issueMutation.mutate(selectedEnrollmentId)}>
               Issue Certificate
             </Button>
           </DialogFooter>

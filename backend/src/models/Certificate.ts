@@ -5,7 +5,7 @@ export interface ICertificate extends Document {
   student: mongoose.Types.ObjectId;
   studentId: string;
   studentName: string;
-  course: mongoose.Types.ObjectId;
+  course: string;
   courseName: string;
   batch: mongoose.Types.ObjectId;
   batchTitle: string;
@@ -22,7 +22,7 @@ const CertificateSchema = new Schema<ICertificate>(
     student: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
     studentId: { type: String, required: true },
     studentName: { type: String, required: true },
-    course: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
+    course: { type: String, ref: 'Course', required: true },
     courseName: { type: String, required: true },
     batch: { type: Schema.Types.ObjectId, ref: 'Batch', required: true },
     batchTitle: { type: String, required: true },

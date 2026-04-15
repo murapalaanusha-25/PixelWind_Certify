@@ -48,7 +48,18 @@ export default function BatchesPage() {
     setForm({ title: b.title, description: b.description, course: b.course._id, startDate: b.startDate.slice(0, 10), endDate: b.endDate.slice(0, 10), fees: String(b.fees) })
     setOpen(true)
   }
-  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); editing ? updateMutation.mutate({ id: editing._id, d: form }) : createMutation.mutate(form) }
+  const handleSubmit = (e: React.FormEvent) => { 
+    e.preventDefault(); 
+    if (new Date(form.endDate) < new Date(form.startDate)) {
+      toast({ 
+        title: 'Invalid Dates', 
+        description: 'End date cannot be earlier than the start date.', 
+        variant: 'destructive' 
+      });
+      return;
+    }
+    editing ? updateMutation.mutate({ id: editing._id, d: form }) : createMutation.mutate(form) 
+  }
 
   const isCompleted = (endDate: string) => new Date() >= new Date(endDate)
 
@@ -107,7 +118,7 @@ export default function BatchesPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2"><Label>Start Date</Label><Input required type="date" value={form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} /></div>
-              <div className="space-y-2"><Label>End Date</Label><Input required type="date" value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} /></div>
+              <div className="space-y-2"><Label>End Date</Label><Input required type="date" min={form.startDate} value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} /></div>
               <div className="space-y-2 col-span-2"><Label>Fees (INR)</Label><Input required type="number" value={form.fees} onChange={e => setForm(f => ({ ...f, fees: e.target.value }))} /></div>
             </div>
             <DialogFooter>

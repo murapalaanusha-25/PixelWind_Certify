@@ -1,10 +1,11 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import DashboardLayout from '@/components/layout/DashboardLayout'
-
 // Auth pages
 import LoginPage from '@/pages/auth/LoginPage'
 import ChangePasswordPage from '@/pages/auth/ChangePasswordPage'
+import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage'
+import ResetPasswordPage from '@/pages/auth/ResetPasswordPage'
 
 // Super Admin pages
 import SuperAdminDashboard from '@/pages/superadmin/Dashboard'
@@ -25,6 +26,7 @@ import AdminDashboard from '@/pages/admin/Dashboard'
 // Student pages
 import StudentDashboard from '@/pages/student/Dashboard'
 import StudentAttendancePage from '@/pages/student/AttendancePage'
+import MyCoursesPage from '@/pages/student/MyCoursesPage'
 import StudentFeesPage from '@/pages/student/FeesPage'
 import StudentModulesPage from '@/pages/student/ModulesPage'
 import StudentCertificatesPage from '@/pages/student/CertificatesPage'
@@ -55,6 +57,8 @@ export default function App() {
     <Routes>
       {/* Public */}
       <Route path="/" element={user ? <Navigate to={`/${user.role.toLowerCase().replace('_', '-')}/dashboard`} replace /> : <LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {/* Change password routes (no layout) */}
       <Route path="/admin/change-password" element={<ProtectedRoute roles={['ADMIN']}><ChangePasswordPage /></ProtectedRoute>} />
@@ -96,6 +100,7 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<StudentDashboard />} />
         <Route path="attendance" element={<StudentAttendancePage />} />
+        <Route path="courses" element={<MyCoursesPage />} />
         <Route path="fees" element={<StudentFeesPage />} />
         <Route path="modules" element={<StudentModulesPage />} />
         <Route path="certificates" element={<StudentCertificatesPage />} />
